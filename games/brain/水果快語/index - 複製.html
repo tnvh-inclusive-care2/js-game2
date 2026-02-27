@@ -1,0 +1,427 @@
+<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>水果快語 - 銀髮族反應力訓練遊戲</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Noto+Sans+TC:wght@400;600;700&display=swap');
+        
+        body {
+            font-family: 'Noto Sans TC', sans-serif;
+        }
+        
+        .fruit-card {
+            transition: all 0.3s ease-in-out;
+            animation: fadeIn 0.5s ease-in-out;
+        }
+        
+        @keyframes fadeIn {
+            from { opacity: 0; transform: scale(0.9); }
+            to { opacity: 1; transform: scale(1); }
+        }
+        
+        @keyframes pulse {
+            0%, 100% { transform: scale(1); }
+            50% { transform: scale(1.05); }
+        }
+        
+        .pulse-animation {
+            animation: pulse 2s infinite;
+        }
+        
+        .button-hover:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 8px 25px rgba(0,0,0,0.15);
+        }
+        
+        .progress-bar {
+            transition: width 0.1s linear;
+        }
+    </style>
+</head>
+<body class="bg-gradient-to-br from-orange-50 to-yellow-50 min-h-screen"> 
+    <div class="text-center py-6">
+        <h1 class="text-5xl font-bold text-orange-600 mb-2">水果快語</h1>
+    </div>
+    <div class="max-w-4xl mx-auto px-4">
+        <div id="startScreen" class="text-center bg-white rounded-3xl shadow-lg p-8 mb-6">
+            <div class="mb-8">
+                <div class="text-6xl mb-4">🎯</div>
+                <h2 class="text-3xl font-bold text-gray-800 mb-4">歡迎來到水果快語！</h2>
+                <p class="text-xl text-gray-600 mb-6">看到水果圖片時，請大聲說出水果的名稱</p>
+            </div>
+            
+            <div class="mb-8">
+                <h3 class="text-2xl font-semibold text-gray-800 mb-4">選擇遊戲速度</h3>
+                <div class="grid grid-cols-1 md:grid-cols-3 gap-4">
+                    <button onclick="setDifficulty('easy')" class="difficulty-btn bg-green-500 hover:bg-green-600 text-white text-xl font-semibold py-4 px-6 rounded-2xl button-hover transition-all duration-300">
+                        <div class="text-3xl mb-2">🐌</div>
+                        簡單模式<br>
+                        <span class="text-sm">3-5秒</span>
+                    </button>
+                    <button onclick="setDifficulty('medium')" class="difficulty-btn bg-yellow-500 hover:bg-yellow-600 text-white text-xl font-semibold py-4 px-6 rounded-2xl button-hover transition-all duration-300">
+                        <div class="text-3xl mb-2">🚶</div>
+                        中等模式<br>
+                        <span class="text-sm">2-3秒</span>
+                    </button>
+                    <button onclick="setDifficulty('hard')" class="difficulty-btn bg-red-500 hover:bg-red-600 text-white text-xl font-semibold py-4 px-6 rounded-2xl button-hover transition-all duration-300">
+                        <div class="text-3xl mb-2">🏃</div>
+                        困難模式<br>
+                        <span class="text-sm">1-2秒</span>
+                    </button>
+                </div>
+            </div>
+            
+            <button id="startBtn" onclick="startGame()" class="bg-orange-500 hover:bg-orange-600 text-white text-2xl font-bold py-4 px-12 rounded-2xl button-hover transition-all duration-300 disabled:opacity-50 disabled:cursor-not-allowed" disabled>
+                開始遊戲 🎮
+            </button>
+        </div>
+
+        <div id="gameScreen" class="hidden">
+            <div class="bg-white rounded-3xl shadow-lg p-8 text-center mb-6">
+                <div id="fruitDisplay" class="fruit-card">
+                    </div>
+            </div>
+
+            <div class="bg-white rounded-2xl shadow-lg p-6">
+                <div class="flex justify-between items-center mb-4">
+                    <div class="text-xl font-semibold text-gray-700">
+                        模式: <span id="currentMode" class="text-orange-600">簡單</span>
+                    </div>
+                    <div class="text-xl font-semibold text-gray-700">
+                        剩餘時間: <span id="countdownTimer" class="text-purple-600">05:00</span>
+                    </div>
+                    <div class="text-xl font-semibold text-gray-700">
+                        圖片: <span id="imageCounter" class="text-blue-600">1</span>
+                    </div>
+                </div>
+                
+                <div class="w-full bg-gray-200 rounded-full h-3 mb-4">
+                    <div id="progressBar" class="progress-bar bg-orange-500 h-3 rounded-full" style="width: 0%"></div>
+                </div>
+                
+                <div class="flex gap-4 justify-center">
+                    <button onclick="pauseGame()" id="pauseBtn" class="bg-yellow-500 hover:bg-yellow-600 text-white text-lg font-semibold py-3 px-6 rounded-xl button-hover transition-all duration-300">
+                        ⏸️ 暫停
+                    </button>
+                    <button onclick="stopGame()" class="bg-red-500 hover:bg-red-600 text-white text-lg font-semibold py-3 px-6 rounded-xl button-hover transition-all duration-300">
+                        ⏹️ 結束
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div id="pauseScreen" class="hidden text-center bg-white rounded-3xl shadow-lg p-8">
+            <div class="text-6xl mb-4">⏸️</div>
+            <h2 class="text-3xl font-bold text-gray-800 mb-6">遊戲暫停</h2>
+            <div class="flex gap-4 justify-center">
+                <button onclick="resumeGame()" class="bg-green-500 hover:bg-green-600 text-white text-xl font-semibold py-4 px-8 rounded-2xl button-hover transition-all duration-300">
+                    ▶️ 繼續
+                </button>
+                <button onclick="stopGame()" class="bg-red-500 hover:bg-red-600 text-white text-xl font-semibold py-4 px-8 rounded-2xl button-hover transition-all duration-300">
+                    🏠 返回首頁
+                </button>
+            </div>
+        </div>
+
+        <div id="endScreen" class="hidden text-center bg-white rounded-3xl shadow-lg p-8">
+            <div class="text-6xl mb-4">🎉</div>
+            <h2 class="text-3xl font-bold text-gray-800 mb-4">您做得真棒！</h2>
+            <p class="text-xl text-gray-600 mb-6">感謝您的參與，繼續保持活力！</p>
+            <div class="mb-6">
+                <p class="text-lg text-gray-700">您總共看了 <span id="totalImages" class="text-orange-600 font-bold">0</span> 張水果圖片</p>
+            </div>
+            <button onclick="resetGame()" class="bg-orange-500 hover:bg-orange-600 text-white text-2xl font-bold py-4 px-12 rounded-2xl button-hover transition-all duration-300">
+                🔄 再玩一次
+            </button>
+        </div>
+    </div>
+    <script>
+        // ===== 修改開始：將水果資料庫從 emoji 改為圖片路徑 =====
+        const FRUITS_DATABASE = [
+            { image: 'image/fruit/apple.jpg', name: '蘋果', color: 'text-red-600' },
+            { image: 'image/fruit/green_apple.jpg', name: '青蘋果', color: 'text-green-600' },
+            { image: 'image/guava.jpg', name: '芭樂', color: 'text-green-600' },
+            { image: 'image/banana.jpg', name: '香蕉', color: 'text-yellow-600' },
+            { image: 'image/orange.jpg', name: '橘子', color: 'text-orange-600' },
+            { image: 'image/watermelon.jpg', name: '西瓜', color: 'text-green-600' },
+            { image: 'image/grapes.jpg', name: '葡萄', color: 'text-purple-600' },
+            { image: 'image/green_grapes.jpg', name: '綠葡萄', color: 'text-green-600' },
+            { image: 'image/pineapple.jpg', name: '鳳梨', color: 'text-yellow-600' },
+            { image: 'image/strawberry.jpg', name: '草莓', color: 'text-red-600' },
+            { image: 'image/mango.jpg', name: '芒果', color: 'text-orange-600' },
+            { image: 'image/peach.jpg', name: '桃子', color: 'text-pink-500' },
+            { image: 'image/cherry.jpg', name: '櫻桃', color: 'text-red-600' },
+            { image: 'image/kiwi.jpg', name: '奇異果', color: 'text-green-600' },
+            { image: 'image/lemon.jpg', name: '檸檬', color: 'text-yellow-600' },
+            { image: 'image/coconut.jpg', name: '椰子', color: 'text-amber-800' },
+            { image: 'image/pear.jpg', name: '梨子', color: 'text-yellow-400' },
+            { image: 'image/blueberry.jpg', name: '藍莓', color: 'text-blue-600' },
+            { image: 'image/melon.jpg', name: '哈密瓜', color: 'text-orange-400' },
+            { image: 'image/tomato.jpg', name: '番茄', color: 'text-red-400' },
+            { image: 'image/longan.jpg', name: '龍眼', color: 'text-orange-400' },
+            { image: 'image/avocado.jpg', name: '酪梨', color: 'text-red-600' },
+            { image: 'image/starfruit.jpg', name: '楊桃', color: 'text-yellow-600' },
+            { image: 'image/cranberry.jpg', name: '蔓越莓', color: 'text-red-600' },
+            { image: 'image/sugar_apple.jpg', name: '釋迦', color: 'text-green-600' },
+            { image: 'image/durian.jpg', name: '榴槤', color: 'text-yellow-600' },
+            { image: 'image/dragon_fruit.jpg', name: '火龍果', color: 'text-red-600' },
+            { image: 'image/grapefruit.jpg', name: '葡萄柚', color: 'text-orange-600' },
+            { image: 'image/kumquat.jpg', name: '金桔', color: 'text-orange-600' },
+            { image: 'image/lychee.jpg', name: '荔枝', color: 'text-red-600' },
+            { image: 'image/mangosteen.jpg', name: '山竹', color: 'text-purple-600' },
+            { image: 'image/passionfruit.jpg', name: '百香果', color: 'text-purple-600' },
+            { image: 'image/mulberry.jpg', name: '桑葚', color: 'text-purple-500' },
+            { image: 'image/papaya.jpg', name: '木瓜', color: 'text-orange-600' },
+            { image: 'image/persimmon.jpg', name: '柿子', color: 'text-orange-600' },
+            { image: 'image/plum.jpg', name: '李子', color: 'text-red-600' },
+            { image: 'image/pomegrante.jpg', name: '石榴', color: 'text-red-800' },
+            { image: 'image/pomelo.jpg', name: '柚子', color: 'text-yellow-400' },
+            { image: 'image/wax_apple.jpg', name: '蓮霧', color: 'text-red-600' },
+            { image: 'image/raspberry.jpg', name: '覆盆子', color: 'text-red-400' }
+        ];
+
+        let fruits;
+        // ===== 修改結束 =====
+
+        // 遊戲狀態
+        let gameState = {
+            isPlaying: false,
+            isPaused: false,
+            currentFruit: null,
+            imageCount: 0,
+            difficulty: 'easy',
+            timer: null,
+            progressTimer: null,
+            timeLeft: 0,
+            maxTime: 3500
+        };
+
+        // 難度設定
+        const difficultySettings = {
+            easy: { min: 3000, max: 5000, name: '簡單' },
+            medium: { min: 2000, max: 3000, name: '中等' },
+            hard: { min: 1000, max: 2000, name: '困難' }
+        };
+
+        // 背景音樂
+        // const backgroundMusic = new Audio('audio/pixel_parade.mp3'); 
+        // backgroundMusic.loop = true;
+
+        // 倒數計時器相關變數和函式
+        let countdownTimerInterval = null;
+        let totalGameTimeSeconds = 0.5 * 60; 
+        let remainingGameTime = totalGameTimeSeconds;
+
+        function updateCountdownDisplay() {
+            const minutes = Math.floor(remainingGameTime / 60);
+            const seconds = remainingGameTime % 60;
+            document.getElementById('countdownTimer').textContent = 
+                `${String(minutes).padStart(2, '0')}:${String(seconds).padStart(2, '0')}`;
+        }
+
+        function startCountdown() {
+            updateCountdownDisplay();
+            countdownTimerInterval = setInterval(() => {
+                if (gameState.isPaused) return;
+
+                remainingGameTime--;
+                updateCountdownDisplay();
+
+                if (remainingGameTime <= 0) {
+                    clearInterval(countdownTimerInterval);
+                    //stopGame(); // 時間到，結束遊戲
+                    window.location.href = 'https://www.google.com'
+                }
+            }, 1000);
+        }
+
+        function stopCountdown() {
+            clearInterval(countdownTimerInterval);
+            countdownTimerInterval = null;
+        }
+        
+        // 設定難度
+        function setDifficulty(level) {
+            gameState.difficulty = level;
+            document.getElementById('startBtn').disabled = false;
+            
+            document.querySelectorAll('.difficulty-btn').forEach(btn => {
+                btn.classList.remove('ring-4', 'ring-blue-300');
+            });
+            event.currentTarget.classList.add('ring-4', 'ring-blue-300');
+        }
+
+        // 開始遊戲
+        function startGame() {
+            fruits = [...FRUITS_DATABASE];
+
+            gameState.isPlaying = true;
+            gameState.isPaused = false;
+            gameState.imageCount = 0;
+            remainingGameTime = totalGameTimeSeconds;
+            startCountdown();
+            
+            document.getElementById('startScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+            document.getElementById('currentMode').textContent = difficultySettings[gameState.difficulty].name;
+            
+            // backgroundMusic.play();
+            showNextFruit();
+        }
+
+        // ===== 修改開始：將顯示 emoji 的邏輯改為顯示圖片 =====
+        function showNextFruit() {
+            if (!gameState.isPlaying || gameState.isPaused) return;
+
+            if (fruits.length === 0) {
+                fruits = [...FRUITS_DATABASE];
+            }
+            
+            gameState.imageCount++;
+            document.getElementById('imageCounter').textContent = gameState.imageCount;
+
+            const randomIndex = Math.floor(Math.random() * fruits.length);
+            const fruit = fruits.splice(randomIndex, 1)[0]; // .splice() 會回傳一個包含被移除元素的陣列
+            gameState.currentFruit = fruit;
+            
+            const fruitDisplay = document.getElementById('fruitDisplay');
+            // 使用 <img> 標籤來顯示水果圖片
+            fruitDisplay.innerHTML = `
+                <img src="${fruit.image}" alt="水果圖片" class="w-64 h-64 object-contain mx-auto mb-4 pulse-animation">
+                <h2 id="fruitName" class="text-4xl font-bold text-gray-400 mb-2">?</h2>
+                <p class="text-xl text-gray-600">請大聲說出水果名稱！</p>
+            `;
+            
+            const settings = difficultySettings[gameState.difficulty];
+            const nextTime = Math.random() * (settings.max - settings.min) + settings.min;
+            gameState.maxTime = nextTime;
+            gameState.timeLeft = nextTime;
+            
+            startProgressBar();
+            
+            gameState.timer = setTimeout(() => {
+                showAnswer();
+            }, nextTime);
+        }
+        // ===== 修改結束 =====
+        
+        // 顯示答案
+        function showAnswer() {
+            if (!gameState.isPlaying || gameState.isPaused) return;
+            
+            const fruitNameElement = document.getElementById('fruitName');
+            if (fruitNameElement && gameState.currentFruit) {
+                fruitNameElement.textContent = gameState.currentFruit.name;
+                fruitNameElement.className = `text-4xl font-bold ${gameState.currentFruit.color} mb-2`;
+            }
+            
+            setTimeout(() => {
+                if (gameState.isPlaying && !gameState.isPaused) {
+                    showNextFruit();
+                }
+            }, 1500);
+        }
+
+        // 進度條動畫
+        function startProgressBar() {
+            const progressBar = document.getElementById('progressBar');
+            progressBar.style.width = '100%';
+            
+            gameState.progressTimer = setInterval(() => {
+                if (gameState.isPaused) return;
+                
+                gameState.timeLeft -= 100;
+                const percentage = (gameState.timeLeft / gameState.maxTime) * 100;
+                progressBar.style.width = Math.max(0, percentage) + '%';
+                
+                if (gameState.timeLeft <= 0) {
+                    clearInterval(gameState.progressTimer);
+                }
+            }, 100);
+        }
+
+        // 暫停遊戲
+        function pauseGame() {
+            gameState.isPaused = true;
+            clearTimeout(gameState.timer);
+            clearInterval(gameState.progressTimer);
+            // backgroundMusic.pause();
+            
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('pauseScreen').classList.remove('hidden');
+        }
+
+        // 繼續遊戲
+        function resumeGame() {
+            gameState.isPaused = false;
+            
+            document.getElementById('pauseScreen').classList.add('hidden');
+            document.getElementById('gameScreen').classList.remove('hidden');
+            
+            // backgroundMusic.play();
+            startProgressBar();
+            gameState.timer = setTimeout(() => {
+                showAnswer(); // 直接顯示答案，然後再進入下一輪
+            }, gameState.timeLeft);
+        }
+
+        // 結束遊戲
+        function stopGame() {
+            gameState.isPlaying = false;
+            gameState.isPaused = false;
+            clearTimeout(gameState.timer);
+            clearInterval(gameState.progressTimer);
+            stopCountdown(); 
+            // backgroundMusic.pause();
+            // backgroundMusic.currentTime = 0;
+            
+            document.getElementById('gameScreen').classList.add('hidden');
+            document.getElementById('pauseScreen').classList.add('hidden');
+            document.getElementById('endScreen').classList.remove('hidden');
+            document.getElementById('totalImages').textContent = gameState.imageCount;
+        }
+
+        // 重置遊戲
+        function resetGame() {
+            gameState = {
+                isPlaying: false,
+                isPaused: false,
+                currentFruit: null,
+                imageCount: 0,
+                difficulty: 'easy',
+                timer: null,
+                progressTimer: null,
+                timeLeft: 0,
+                maxTime: 3500
+            };
+            
+            remainingGameTime = totalGameTimeSeconds;
+            updateCountdownDisplay();
+            stopCountdown();
+            
+            document.getElementById('endScreen').classList.add('hidden');
+            document.getElementById('startScreen').classList.remove('hidden');
+            document.getElementById('startBtn').disabled = true;
+            
+            document.querySelectorAll('.difficulty-btn').forEach(btn => {
+                btn.classList.remove('ring-4', 'ring-blue-300');
+            });
+        }
+
+        // 鍵盤控制
+        document.addEventListener('keydown', function(event) {
+            if (event.code === 'Space') {
+                event.preventDefault();
+                if (gameState.isPlaying && !gameState.isPaused) {
+                    pauseGame();
+                } else if (gameState.isPaused) {
+                    resumeGame();
+                }
+            }
+        });
+    </script>
+</body>
+</html>
